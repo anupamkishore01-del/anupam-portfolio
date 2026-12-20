@@ -1,4 +1,5 @@
-﻿import dynamic from "next/dynamic";
+import { basePath } from "../data/paths";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -13,6 +14,10 @@ import {
 } from "lucide-react";
 import { person, projects } from "../data/content";
 import { layers, awards } from "../data/profile";
+import { Traces, Seal } from "../components/Etching";
+const Sunrise = dynamic(() => import("../components/canvas/Sunrise"), {
+  ssr: false,
+});
 const Processor = dynamic(() => import("../components/canvas/Processor"), {
   ssr: false,
 });
@@ -51,9 +56,13 @@ function Skills({ motion }: { motion: boolean }) {
         </div>
       </div>
       <div className="machine">
-        <Processor motion={motion} active={active} />
+        <span className="sr" aria-live="polite">
+          {layers[active][0]}
+        </span>
+        <Traces active={active} />
+        <Processor motion={motion} active={active} onSelect={set} />
         <small>
-          <MoveHorizontal size={17} /> Drag to rotate
+          <MoveHorizontal size={17} /> Drag to turn · Select a layer
         </small>
       </div>
     </section>
@@ -136,6 +145,7 @@ function Credentials() {
                 <small>{issuer}</small>
                 <small>{year}</small>
               </div>
+              <Seal index={i} />
               <strong>{name}</strong>
               <div>
                 <span>ak.</span>
@@ -169,7 +179,9 @@ function Contact({ motion }: { motion: boolean }) {
   }
   return (
     <section id="contact">
-      <div className="outro" aria-hidden />
+      <div className="outro" aria-hidden>
+        <Sunrise motion={motion} />
+      </div>
       <div className="contactCopy">
         <div className="eyebrow">05 / Contact</div>
         <h2>
@@ -193,7 +205,7 @@ function Contact({ motion }: { motion: boolean }) {
           </button>
           <a
             className="download"
-            href="/resume.pdf"
+            href={basePath + "/resume.pdf"}
             download="Anupam-Kishore-Resume.pdf"
           >
             Résumé <Download size={17} />

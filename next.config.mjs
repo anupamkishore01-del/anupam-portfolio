@@ -1,16 +1,8 @@
+const basePath = process.env.NODE_ENV === "production" ? "/anupam-portfolio" : "";
 
-const isProduction = process.env.NODE_ENV === "production";
-
-const nextConfig = {
+export default {
   output: "export",
-  basePath: isProduction ? "/anupam-portfolio" : "",
-  assetPrefix: isProduction
-    ? "/anupam-portfolio/"
-    : undefined,
-  images: {
-    unoptimized: true,
-  },
+  basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  images: { unoptimized: true },
 };
-
-export default nextConfig;
-

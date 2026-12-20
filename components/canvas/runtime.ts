@@ -20,7 +20,12 @@ export function mount(
     el.dataset.failed = "true";
     return () => {};
   }
+  delete el.dataset.failed
   const canvas = renderer.domElement;
+  const lose=()=>{el.dataset.failed='true'}
+  const recover=()=>{delete el.dataset.failed;refresh()}
+  canvas.addEventListener('webglcontextlost',lose)
+  canvas.addEventListener('webglcontextrestored',recover)
   el.appendChild(canvas);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   let id = 0,
@@ -72,6 +77,8 @@ export function mount(
       if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
       m.dispose();
     });
+    canvas.removeEventListener('webglcontextlost',lose)
+    canvas.removeEventListener('webglcontextrestored',recover)
     renderer.dispose();
     canvas.remove();
   };

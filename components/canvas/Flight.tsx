@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as T from "three";
 import { mount } from "./runtime";
 
@@ -79,9 +79,11 @@ export default function Flight() {
     scene.add(sparks);
     let mobile = false,
       progress = 0,
-      pan = 0;
+      pan = 0,
+      gust = 0;
     const move = (e: PointerEvent) => {
       pan = e.clientX / innerWidth - 0.5;
+      gust = (e.clientY / innerHeight - 0.5) * 0.065;
     };
     stage.addEventListener("pointermove", move);
     const stop = mount(
@@ -107,7 +109,12 @@ export default function Flight() {
           4,
           dt,
         );
-        camera.position.y = -progress * 0.35;
+        camera.position.y = T.MathUtils.damp(
+          camera.position.y,
+          -progress * 0.35 + gust,
+          4,
+          dt,
+        );
         sparks.position.y = Math.sin(t * 0.21) * 0.45 + progress * 1.6;
         sparks.rotation.z = t * 0.028;
         for (let i = 0; i < flock.length; i++) {

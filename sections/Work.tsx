@@ -1,84 +1,13 @@
-﻿import {
-  ArrowUpRight,
-  ArrowRight,
-  X,
-  Box,
-  Workflow,
-  FileText,
-  GraduationCap,
-  Sparkles,
-  Braces,
-  ChartNoAxesColumn,
-} from "lucide-react";
+import { ArrowUpRight, ArrowRight, X } from "lucide-react";
+import { Swell } from "../components/Etching";
+import { Art } from "../components/Art";
 import { useState, useEffect, useRef } from "react";
 import { person, projects } from "../data/content";
-function Art({ i }: { i: number }) {
-  return (
-    <div className={"art art" + i} aria-hidden>
-      <div className="piece">
-        {i === 0 ? (
-          <div className="dash">
-            <strong>
-              <ChartNoAxesColumn /> Olist
-            </strong>
-            <small>Average review score</small>
-            <div>
-              On time <b>4.28</b>
-            </div>
-            <i />
-            <div>
-              Late <b>2.26</b>
-            </div>
-            <i />
-          </div>
-        ) : i === 1 ? (
-          <div className="flow">
-            {[Box, Workflow, Braces, ChartNoAxesColumn].map((Icon, id) => (
-              <span key={id}>
-                <Icon />
-              </span>
-            ))}
-          </div>
-        ) : i === 2 ? (
-          <div className="sheet">
-            <FileText /> <strong>Résumé</strong>
-            <hr />
-            <hr />
-            <hr />
-            <hr />
-            <hr />
-            <Sparkles />
-          </div>
-        ) : i === 3 ? (
-          <div className="terminal">
-            <small>● ● ●</small>
-            <strong>
-              › CareerOps<span>_</span>
-            </strong>
-            <code>MCP / internship referrals</code>
-          </div>
-        ) : (
-          <div className="phone">
-            <div />
-            <GraduationCap />
-            <strong>
-              AI Study
-              <br />
-              Assistant
-            </strong>
-            <span>
-              Ask a question <ArrowRight />
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 function current() {
   return projects.findIndex((p) => location.hash === "#work/" + p.slug);
 }
 export default function Work({ motion }: { motion: boolean }) {
+  const [compact, compactView] = useState(false);
   const [index, set] = useState(-1);
   const box = useRef<HTMLDialogElement>(null);
   const previous = useRef<HTMLElement | null>(null);
@@ -146,15 +75,25 @@ export default function Work({ motion }: { motion: boolean }) {
   }
   return (
     <section id="work">
+      <Swell />
       <div className="eyebrow">02 / Portfolio</div>
       <h2>
         Selected <em>work.</em>
       </h2>
-      <div className="grid">
+      <div className="viewSwitch" role="group" aria-label="Project layout">
+        <button aria-pressed={!compact} onClick={() => compactView(false)}>
+          Gallery
+        </button>
+        <button aria-pressed={compact} onClick={() => compactView(true)}>
+          Index
+        </button>
+      </div>
+      <div className={compact ? "grid compact" : "grid"}>
         {projects.map((p, i) => (
           <div className="deckItem" key={p.slug}>
             <button
               className="project"
+              aria-haspopup="dialog"
               onClick={() => open(i, true)}
               onPointerMove={(e) => {
                 if (!motion || e.pointerType !== "mouse") return;
@@ -178,6 +117,11 @@ export default function Work({ motion }: { motion: boolean }) {
                   </small>
                   <h3>{p.title}</h3>
                   <p>{p.short}</p>
+                  <div className="tools">
+                    {p.stack.slice(0, 3).map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
+                  </div>
                 </div>
                 <span className="readCase">
                   {p.result ? "View case study" : "View project"}
@@ -194,6 +138,15 @@ export default function Work({ motion }: { motion: boolean }) {
       <dialog
         ref={box}
         aria-labelledby="title"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            open(
+              (index + (e.key === "ArrowRight" ? 1 : projects.length - 1)) %
+                projects.length,
+            );
+          }
+        }}
         onCancel={(e) => {
           e.preventDefault();
           close();

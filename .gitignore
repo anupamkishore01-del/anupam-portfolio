@@ -1,0 +1,5 @@
+.next/
+.preview/
+node_modules/
+*.tsbuildinfo
+out/

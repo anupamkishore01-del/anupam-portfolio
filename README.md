@@ -1,6 +1,6 @@
-﻿# Anupam Kishore P R · Stage 3
+# Anupam Kishore P R · Afterglow
 
-This build is for local review. No hosting account, credentials or remote assets are required.
+[View the portfolio](https://anupamkishore01-del.github.io/anupam-portfolio/)
 
 ## Run
 
@@ -9,12 +9,12 @@ Use Node 22 or 24 with npm. From this folder run
     npm ci
     npm run dev
 
-Open http://localhost:3000. To reproduce the production preview, stop the development server and run
+Open http://localhost:3000. To create the static export run
 
     npm run build
-    npm start -- -H 127.0.0.1 -p 3177
 
-On Windows use npm.cmd if script execution is restricted. Set NEXT_PUBLIC_SITE_URL to the final origin before building for public release. It defaults to the local preview for Open Graph image links.
+
+On Windows use npm.cmd if script execution is restricted. GitHub Actions publishes the out directory on pushes to main. Production assets use the /anupam-portfolio path. See SOURCES.md for attribution.
 
 ## Edit
 

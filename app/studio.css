@@ -1,0 +1,35 @@
+/* The survey dial and the gallery share the brass/orange accents of the eclipse. */
+.terrain{aspect-ratio:1.31;touch-action:pan-y;cursor:grab;isolation:isolate}
+.terrain:active{cursor:grabbing}
+.terrain:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 49% 29% at 50% 69%,#48291275,transparent 95%);pointer-events:none}
+.terrain[data-live=false]:before,.terrain[data-failed]:before{background:var(--landscape) 84% 50%/cover;inset:8%;border-radius:48%}
+.terrain[data-failed] canvas,.processor[data-failed] canvas,.terrain[data-failed]+.survey,.machine:has([data-failed]) small{display:none}
+.survey{position:relative;border-radius:40px;min-height:44px;font:12px 'JetBrains Mono';margin:0 auto 16px;border:1px solid #533b3150;padding:0 16px}
+.survey:before{content:'';width:8px;height:8px;background:#e45525;border-radius:100%}
+.survey:hover,.survey[aria-pressed=true]{color:var(--paper);background:#25201e}
+#work{position:relative}
+.viewSwitch{position:relative;z-index:2;width:fit-content;margin-left:auto;display:flex;gap:3px;justify-content:flex-end;margin-top:-76px;margin-bottom:72px}
+.viewSwitch button{border-radius:32px;min-height:44px;padding:0 18px;font-size:13px;color:#c1beba}
+.viewSwitch [aria-pressed=true]{background:var(--paper);color:#171717}
+.tools{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.tools:empty{display:none}
+.tools span{color:#ded6d2;font:11px 'JetBrains Mono';padding:6px 9px;border-radius:4px;background:#ffffff0c}
+.grid:not(.compact) .art:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;background:linear-gradient(120deg,transparent 30%,#fff7 47%,transparent 65%);background-size:300% 100%;background-position:calc(100% * var(--build,1)) 50%}
+.art{position:relative}
+.playing .grid:not(.compact) .project:hover .piece{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(44px)}
+.art .piece{transform-style:preserve-3d}
+.project .art{box-shadow:inset 0 0 0 1px #fff3}
+.project .readCase{transition:color .25s}
+.project:hover .readCase{color:#ff946b}
+.grid.compact .deckItem{margin:0;position:relative;top:auto}
+.compact .project{display:flex;text-align:left;justify-content:flex-start;gap:3vw;border:0;border-bottom:1px solid #fff3;border-radius:0;padding:26px 0;background:none;box-shadow:none;transform:none}
+.compact .project:after,.compact .caption p,.compact .tools{display:none}
+.compact .project .art{width:13%;flex-shrink:0}
+.compact .caption{flex:1;flex-direction:row;justify-content:space-between;align-items:center;padding:0}
+.compact h3{font-size:clamp(20px,2.1vw,42px);margin-top:10px}
+.compact .readCase{font-size:0;border:0;margin:0}
+.compact .readCase svg{width:27px;height:27px}
+.compact .project:hover{background:#ffffff05}
+@media(max-width:1050px){.viewSwitch{margin:12px 0 20px;justify-content:flex-start}.tools{display:none}}
+@media(max-width:760px){.map{max-width:460px;width:100%;margin:auto}.compact .project .art{width:22%}.compact .caption{gap:6px}.compact small{font-size:9px}.compact h3{font-size:17px}.compact .readCase{gap:0}.compact .readCase svg{width:18px}.compact .caption h3{margin-top:6px}}
+@media(prefers-reduced-motion:reduce){.project *{transition:none!important}}

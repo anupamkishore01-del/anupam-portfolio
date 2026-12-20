@@ -1,4 +1,4 @@
-﻿/* Sun and eclipse */
+/* Sun and eclipse */
 header:after {
   content: "";
   position: absolute;
@@ -561,7 +561,7 @@ dl .reveal:nth-child(3) {
   background:
     linear-gradient(90deg, #0c0b0ada, transparent 80%),
     linear-gradient(transparent 60%, #101010),
-    url(/horizon.webp) 73% center/cover;
+    var(--landscape) 73% center/cover;
   transform: scale(calc(1 + 0.6 * var(--close, 0)));
   transform-origin: 73% 45%;
 }
@@ -762,7 +762,7 @@ footer {
     top: 41%;
     background:
       linear-gradient(#141312, transparent 36%, transparent 82%, #101010),
-      url(/horizon.webp) 86% center/cover;
+      var(--landscape) 86% center/cover;
   }
   footer {
     padding-right: 18px;
@@ -783,28 +783,6 @@ footer {
 [data-departed] .intro,
 [data-departed] .base {
   visibility: hidden;
-}
-.deckItem .dash i {
-  transform-origin: left;
-  transform: scaleX(var(--build, 1));
-}
-.deckItem .flow span {
-  translate: 0 calc(16cqw * (1 - var(--build, 1)));
-}
-.deckItem .flow span:nth-child(even) {
-  translate: 0 calc(-16cqw * (1 - var(--build, 1)));
-}
-.deckItem .sheet {
-  rotate: calc((1 - var(--build, 1)) * -35deg);
-}
-.deckItem .phone {
-  translate: 0 calc((1 - var(--build, 1)) * 23cqw);
-}
-.deckItem .terminal {
-  clip-path: inset(0 calc((1 - var(--build, 1)) * 60%) 0 0);
-}
-.playing .terminal span {
-  animation: caret 1s steps(2) infinite;
 }
 @keyframes caret {
   50% {

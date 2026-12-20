@@ -1,120 +1,71 @@
-﻿import { useEffect, useRef, useState } from "react";
-import * as T from "three";
-export default function Atlas({ motion }: { motion: boolean }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [failed, set] = useState(false);
-  useEffect(() => {
-    const el = host.current!;
-    let renderer: T.WebGLRenderer;
-    try {
-      renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-    } catch {
-      set(true);
-      return;
-    }
-    el.appendChild(renderer.domElement);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-    const camera = new T.OrthographicCamera(-4, 4, 3, -3, 0.1, 60);
-    camera.position.set(3, 4, 8);
-    camera.lookAt(0, 0.7, 0);
-    const scene = new T.Scene(),
-      terrain = new T.Group();
-    const points: number[] = [];
-    for (let i = 0; i <= 70; i++) {
-      const z = i / 14 - 2.5;
-      for (let j = 0; j < 160; j++)
-        for (let k = j; k <= j + 1; k++) {
-          const x = k / 24 - 3.33;
-          const h =
-            Math.exp(-0.68 * (x * x + z * z)) * 2.35 +
-            Math.exp(-((x + 1.8) ** 2 + (z + 0.5) ** 2)) * 0.94 +
-            Math.exp(-((x - 1.65) ** 2 + (z - 0.7) ** 2)) * 0.8;
-          points.push(
-            x,
-            h *
-              (0.85 +
-                0.13 * Math.cos(x * 4 - z * 2) +
-                0.07 * Math.sin(z * 6 + x * 3)) +
-              0.05 * Math.sin(x * 4 + z * 3),
-            z,
-          );
-        }
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-    const mat = new T.LineBasicMaterial({
-      color: 0xa43917,
-      opacity: 0.78,
-      transparent: true,
-    });
-    terrain.add(new T.LineSegments(geo, mat));
-    scene.add(terrain);
-    let frame = 0,
-      visible = false,
-      x = 0,
-      y = 0;
-    const draw = () => {
-      const t = motion
-        ? T.MathUtils.clamp(
-            0.5 -
-              (el.getBoundingClientRect().top + el.clientHeight / 2) /
-                innerHeight,
-            -0.6,
-            0.6,
-          )
-        : 0;
-      terrain.scale.y = T.MathUtils.damp(
-        terrain.scale.y,
-        1 + t * 0.95,
-        6,
-        0.016,
-      );
-      terrain.rotation.y +=
-        ((motion
-          ? 0.17 * Math.sin(performance.now() * 0.0004) + x + t * 2.7
-          : 0) -
-          terrain.rotation.y) *
-        0.045;
-      terrain.rotation.x += (y - terrain.rotation.x) * 0.05;
-      renderer.render(scene, camera);
-      if (visible && motion) frame = requestAnimationFrame(draw);
-    };
-    const repaint = () => {
-      cancelAnimationFrame(frame);
-      draw();
-    };
-    const size = new ResizeObserver(() => {
-      if (!el.clientWidth) return;
-      const h = (4.15 * el.clientHeight) / el.clientWidth;
-      camera.top = h;
-      camera.bottom = -h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(el.clientWidth, el.clientHeight);
-      repaint();
-    });
-    const observer = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      repaint();
-    });
-    const move = (e: PointerEvent) => {
-      if (motion) {
-        x = e.offsetX / el.clientWidth - 0.5;
-        y = (e.offsetY / el.clientHeight - 0.5) * 0.6;
-      }
-    };
-    el.addEventListener("pointermove", move);
-    size.observe(el);
-    observer.observe(el);
-    return () => {
-      cancelAnimationFrame(frame);
-      el.removeEventListener("pointermove", move);
-      size.disconnect();
-      observer.disconnect();
-      geo.dispose();
-      mat.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
-    };
-  }, [motion]);
-  return <div ref={host} className={failed ? "terrain still" : "terrain"} />;
+import { basePath } from "../../data/paths";
+import {useEffect,useRef,useState} from 'react'
+import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js'
+import {mount} from './runtime'
+import {gsap} from 'gsap'
+import {ScrollTrigger} from 'gsap/ScrollTrigger'
+
+export default function Atlas({motion}:{motion:boolean}){
+ const host=useRef<HTMLDivElement>(null)
+ const [wire,setWire]=useState(false)
+ const [live,setLive]=useState(false)
+ useEffect(()=>{
+ const el=host.current!
+ let alive=true,stop=()=>{}
+ const screen=new IntersectionObserver(([e])=>{
+ if(!e.isIntersecting)return
+ screen.disconnect()
+ if(!('WebGL2RenderingContext' in window))return
+ Promise.all([new GLTFLoader().loadAsync(basePath + '/models/ridge.glb'),new RGBELoader().loadAsync(basePath + '/models/studio.hdr')]).then(([g,texture])=>{
+ if(!alive){texture.dispose();return}
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,45)
+ texture.mapping=T.EquirectangularReflectionMapping
+ scene.environment=texture;scene.environmentIntensity=.8
+ const model=g.scene
+ scene.add(model)
+ const key=new T.DirectionalLight(0xffeedf,2.3);key.position.set(-3,5,3)
+ const rim=new T.DirectionalLight(0xff6622,4);rim.position.set(4,1,-4)
+ scene.add(key,rim,new T.HemisphereLight(0xffeee1,0xb97751,.75))
+ const rings:T.Object3D[]=[]
+ const summit=model.getObjectByName("Summit") as T.Mesh
+ const rock=summit.material as T.MeshStandardMaterial
+ const grid=new T.MeshBasicMaterial({color:0xff7536,wireframe:true,transparent:true,opacity:.62})
+ model.traverse(o=>{
+ if(o.name.startsWith("Pulse"))rings.push(o)
+ if(o instanceof T.Mesh&&o.material.name==='Signal'){
+ o.material.emissive.setHex(0xff4210);o.material.emissiveIntensity=1.1
+ }
+ })
+ rock.onBeforeCompile=s=>{
+ s.vertexShader='varying float altitude;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n altitude=position.y;')
+ s.fragmentShader='varying float altitude;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat iso=abs(fract(altitude*12.)-.5); diffuseColor.rgb+=vec3(.62,.19,.044)*(1.-smoothstep(.012,.025+fwidth(altitude)*5.,iso));')
+ }
+ let drag=false,last=0,yaw=0,pitch=0
+ const shot={height:4.8,z:7.6,angle:.25}
+ gsap.registerPlugin(ScrollTrigger)
+ const timeline=motion?gsap.timeline({scrollTrigger:{trigger:el,start:'top bottom',end:'bottom top',scrub:.55}}).fromTo(shot,{height:7.2,z:6.1,angle:-.84},{height:3.8,z:8,angle:.93,ease:'sine.inOut'}):null
+ const refresh=()=>el.dispatchEvent(new Event('redraw'))
+ const down=(e:PointerEvent)=>{drag=true;last=e.clientX;el.setPointerCapture(e.pointerId)}
+ const move=(e:PointerEvent)=>{if(drag){yaw+=(e.clientX-last)*.014;last=e.clientX;refresh()}else if(motion)pitch=(e.offsetY/el.clientHeight-.5)*.8}
+ const reset=()=>{drag=false;pitch=0}
+ const keyboard=(e:KeyboardEvent)=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.4:.4;refresh()}}
+ el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerleave',reset);el.addEventListener('lostpointercapture',reset);el.addEventListener('keydown',keyboard)
+ const dispose=mount(el,camera,scene,(w,h)=>{camera.aspect=w/h;camera.updateProjectionMatrix()},(t,dt)=>{
+ camera.position.set(0,shot.height+pitch,shot.z);camera.lookAt(0,.35,0)
+ model.rotation.y=motion?T.MathUtils.damp(model.rotation.y,yaw+shot.angle,9,dt):yaw
+ summit.material=el.dataset.wire==='true'?grid:rock
+ rings.forEach((r,i)=>{const k=motion?1+.21*Math.sin(t*2+i):1;r.scale.set(k,1,k)})
+ },motion)
+ setLive(!!el.querySelector('canvas'))
+ stop=()=>{timeline?.scrollTrigger?.kill();timeline?.kill();el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move);el.removeEventListener('pointerleave',reset);el.removeEventListener('lostpointercapture',reset);el.removeEventListener('keydown',keyboard);dispose();texture.dispose();rock.dispose();grid.dispose()}
+ }).catch(()=>setLive(false))
+ },{rootMargin:'360px'})
+ screen.observe(el)
+ return ()=>{alive=false;screen.disconnect();stop()}
+ },[motion])
+ useEffect(()=>{host.current?.dispatchEvent(new Event('redraw'))},[wire])
+ return <><div ref={host} className="terrain" data-wire={wire} data-live={live} role="group" tabIndex={live?0:-1} aria-label="Imagined mountain relief. Drag or use arrow keys to turn."/>
+ {live&&<button className="survey" aria-pressed={wire} onClick={()=>setWire(!wire)}>{wire?'Show relief':'Show wireframe'}</button>}</>
 }

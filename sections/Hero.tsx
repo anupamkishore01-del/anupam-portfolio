@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -15,6 +15,8 @@ import {
 import dynamic from "next/dynamic";
 import { person as p } from "../data/content";
 import useJourney from "../components/uiMotion";
+import Sound from "../components/Sound";
+import { Dial } from "../components/Etching";
 import Finale from "./Finale";
 const Flight = dynamic(() => import("../components/canvas/Flight"), {
   ssr: false,
@@ -80,7 +82,12 @@ function Header() {
             : a,
         0,
       );
-      set(current);
+      set(
+        document.getElementById("contact")!.getBoundingClientRect().top <
+          innerHeight * 0.38
+          ? links.length
+          : current,
+      );
       setSolid(scrollY > 50);
     };
     const escape = (e: KeyboardEvent) => {
@@ -116,7 +123,13 @@ function Header() {
           </a>
         ))}
       </nav>
-      <a className="talk" href="#contact" onClick={() => open(false)}>
+      <Sound />
+      <a
+        className="talk"
+        aria-current={active === links.length ? "location" : undefined}
+        href="#contact"
+        onClick={() => open(false)}
+      >
         Let’s talk <ArrowUpRight size={19} />
       </a>
       <button
@@ -266,7 +279,8 @@ export default function Hero() {
               </h2>
               <p>{p.bio}</p>
             </div>
-            <div className="map" aria-hidden>
+            <div className="map">
+              <Dial />
               <Atlas motion={motion} />
               <small>Dindigul &nbsp; / &nbsp; Tamil Nadu, India</small>
             </div>

@@ -1,4 +1,4 @@
-﻿import { useEffect } from "react";
+import { useEffect } from "react";
 const unit = (t: number) => Math.min(1, Math.max(0, t));
 export default function useJourney(motion: boolean) {
   useEffect(() => {
@@ -17,6 +17,18 @@ export default function useJourney(motion: boolean) {
       ".primary,.talk,.social a",
     );
     const contact = document.getElementById("contact")!;
+    const instruments = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".map,.machine,.certStack,#work h2,dl,.swell",
+      ),
+    );
+    const visibility = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries)
+        target.toggleAttribute("data-visible", isIntersecting);
+    });
+    document
+      .querySelectorAll(".machine,.deckItem")
+      .forEach((el) => visibility.observe(el));
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach(({ target, isIntersecting }) => {
@@ -45,11 +57,29 @@ export default function useJourney(motion: boolean) {
       const over = unit((distance - pin) / frameHeight);
       const k = unit((height - contact.getBoundingClientRect().top) / height);
       const positions = projects.map((el) => el.getBoundingClientRect());
+      const frames = instruments.map((el) => {
+        const { top, height, bottom } = el.getBoundingClientRect();
+        return el.matches(".swell")
+          ? { top: bottom - el.clientHeight, height: el.clientHeight }
+          : { top, height };
+      });
       const total = page.scrollHeight - height;
       page.style.setProperty(
         "--read",
         String(unit(scrollY / Math.max(1, total))),
       );
+      frames.forEach((r, i) => {
+        const t = unit((height - r.top) / (height + r.height));
+        const entrance = unit(
+          (height - r.top) / Math.min(0.62 * height, r.height * 0.86 + 80),
+        );
+        const item = instruments[i];
+        item.style.setProperty("--travel", String(motion ? t : 0.5));
+        item.style.setProperty(
+          "--formed",
+          String(motion ? entrance * entrance * (3 - 2 * entrance) : 1),
+        );
+      });
       const time = performance.now();
       const step = 1 - Math.exp(-Math.min(42, time - last) * 0.021);
       last = time;
@@ -60,7 +90,7 @@ export default function useJourney(motion: boolean) {
       if (Math.abs(smoothed - p) < 0.0005) smoothed = p;
       else if (motion) queue();
       const v = motion ? smoothed : 0;
-      const fade = unit((v - 0.21) / 0.58);
+      const fade = unit((v - 0.2) / 0.54);
       page.toggleAttribute(
         "data-away",
         motion ? v > 0.74 : scrollY > height * 0.9,
@@ -83,13 +113,16 @@ export default function useJourney(motion: boolean) {
         String(1 - fade * fade * (3 - 2 * fade)),
       );
       contact.style.setProperty("--close", String(motion ? 1 - k : 0));
+
       positions.forEach((rect, i) => {
-        const inc = motion
+        const stacked =
+          motion && !projects[i].parentElement?.classList.contains("compact");
+        const inc = stacked
           ? unit((rect.top - height * 0.38) / (height * 0.68))
           : 0;
         const next = positions[i + 1];
         const out =
-          motion && next
+          stacked && next
             ? unit((height * 0.89 - next.top) / (height * 0.76))
             : 0;
         const el = projects[i];
@@ -128,8 +161,10 @@ export default function useJourney(motion: boolean) {
     window.addEventListener("resize", queue);
     const size = new ResizeObserver(queue);
     size.observe(document.body);
+    projects.forEach((el) => size.observe(el));
     draw();
     return () => {
+      visibility.disconnect();
       observer.disconnect();
       size.disconnect();
       cancelAnimationFrame(id);

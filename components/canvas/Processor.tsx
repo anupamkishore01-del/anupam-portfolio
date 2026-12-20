@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mount } from "./runtime";
@@ -132,9 +132,11 @@ function assembly(i: number) {
 }
 export default function Processor({
   active,
+  onSelect,
   motion,
 }: {
   active: number;
+  onSelect: (layer: number) => void;
   motion: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null),
@@ -165,13 +167,42 @@ export default function Processor({
       lastX = 0,
       drag = false,
       lean = 0;
+    const origin = new T.Vector2();
+    const hitTest = new T.Raycaster();
+    let travelled = false;
+    const pick = (e: PointerEvent) => {
+      if (
+        !drag ||
+        travelled ||
+        Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 7
+      )
+        return;
+      const bounds = el.getBoundingClientRect();
+      hitTest.setFromCamera(
+        new T.Vector2(
+          (2 * (e.clientX - bounds.left)) / bounds.width - 1,
+          1 - (2 * (e.clientY - bounds.top)) / bounds.height,
+        ),
+        camera,
+      );
+      const hit = hitTest.intersectObject(model, true)[0];
+      if (!hit) return;
+      const index = layers.findIndex(
+        ({ layer }) => layer === hit.object.parent,
+      );
+      if (index !== -1) onSelect(index);
+    };
     const down = (e: PointerEvent) => {
+      origin.set(e.clientX, e.clientY);
+      travelled = false;
       el.setPointerCapture(e.pointerId);
       drag = true;
       lastX = e.clientX;
     };
     const move = (e: PointerEvent) => {
       if (drag) {
+        if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 7)
+          travelled = true;
         angle += (e.clientX - lastX) * 0.013;
         lastX = e.clientX;
       } else if (e.pointerType === "mouse")
@@ -183,12 +214,17 @@ export default function Processor({
       lean = 0;
     };
     const rotate = (e: KeyboardEvent) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        onSelect((focus.current + (e.key === "ArrowUp" ? 3 : 1)) % 4);
+      }
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         angle += e.key === "ArrowRight" ? 0.42 : -0.42;
         e.preventDefault();
         el.dispatchEvent(new Event("redraw"));
       }
     };
+    el.addEventListener("pointerup", pick);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("lostpointercapture", up);
@@ -265,6 +301,7 @@ export default function Processor({
     );
     return () => {
       dispose();
+      el.removeEventListener("pointerup", pick);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("lostpointercapture", up);
@@ -278,7 +315,7 @@ export default function Processor({
       className="processor"
       tabIndex={0}
       role="group"
-      aria-label="3D processor. Drag horizontally or use the left and right arrows to rotate."
+      aria-label="3D processor. Drag or use left and right to turn. Select a layer or use up and down to change skills."
     >
       <div className="chipStill">ak.</div>
     </div>
